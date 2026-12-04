@@ -1,0 +1,169 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Project 3</title>
+
+<style>
+  body { margin: 1rem; color: #202b35; font-family: Arial, sans-serif; }
+
+  label { display: block; margin: .5rem 0; }
+  #msg_input { width: 100%; box-sizing: border-box; }
+  #warning { display: none;}
+</style>
+</head>
+<body>
+	<script>
+		function createRequest(){
+			var request = new XMLHttpRequest();
+			return request;
+		}
+
+		var listRequest = createRequest();
+    var loginRequest = createRequest();
+    var saveRequest = createRequest();
+    var responseRequest = createRequest();
+    
+    function getDataBase(){
+    listRequest.onreadystatechange = handleDataBase;
+    listRequest.open("GET", "P3Info.php?action=list", true);
+    listRequest.send();
+    }
+    
+    function handleDataBase(){
+      if (listRequest.readyState == 4 && listRequest.status == 200){
+        var usernames = listRequest.responseText.split(",");
+        var text = "";
+
+        for (var i = 0; i < usernames.length; i++){
+          if (usernames[i] != ""){
+            if (text != ""){
+            text = text + ", ";
+            }
+            text = text + usernames[i];
+            }
+          }
+
+        document.getElementById("user_list").innerHTML = text;
+      }
+    }
+
+    function checkLogin(){
+      username = document.getElementById("username_input").value;
+      password = document.getElementById("pswrd_input").value;
+
+      loginRequest.onreadystatechange = handleLogin;
+      loginRequest.open("GET", "P3Info.php?action=login&username=" + username + "&password=" + password, true);
+      loginRequest.send();
+      }
+
+      function handleLogin(){
+        if (loginRequest.readyState == 4 && loginRequest.status == 200){
+          var response = loginRequest.responseText;
+
+        if (response == "ok"){
+          document.getElementById("warning").style.display = "none";
+        } else if (document.getElementById("msg_input").value != ""){
+      document.getElementById("warning").style.display = "block";
+        }
+      }
+    }
+
+    var sending = false;
+    var pending = "";
+
+    function queueMessage(){
+      username = document.getElementById("username_input").value;
+      password = document.getElementById("pswrd_input").value;
+      message = document.getElementById("msg_input").value;
+
+      pending = "action=save&username=" + username + "&password=" + password + "&message=" + message;
+
+      if (sending == false){
+        saveMessage();
+        }
+    }
+      
+function saveMessage(){
+  sending = true;
+  saveRequest.onreadystatechange = handleSave;
+  saveRequest.open("GET", "P3Info.php?" + pending, true);
+  pending = "";
+  saveRequest.send();
+}
+
+function handleSave(){
+  if (saveRequest.readyState == 4 && saveRequest.status == 200){
+    var response = saveRequest.responseText;
+
+    if (response == "bad"){
+      document.getElementById("warning").style.display = "block";
+    } else {
+      document.getElementById("warning").style.display = "none";
+    }
+
+    sending = false;
+    if (pending != ""){
+      saveMessage();
+    }
+  }
+}
+
+    function getReceiverMessage(){
+    receiver = document.getElementById("receiver_input").value;
+    
+    responseRequest.onreadystatechange = handleReceiver;
+    responseRequest.open("GET", "P3Info.php?action=response&receiver=" + receiver, true);
+    responseRequest.send();
+    }
+
+    function handleReceiver(){
+      if (responseRequest.readyState == 4 && responseRequest.status == 200){
+        var response = responseRequest.responseText;
+
+      if (response == "notfound"){
+        document.getElementById("receiver_response").innerHTML = "Response: User not found";
+      } else {
+        document.getElementById("receiver_response").innerHTML = "Response: " + response;
+        }
+      }
+    }
+    
+window.onload = getDataBase;
+	</script>
+
+	<h1>P3 Chat App</h1>
+  <p id="user_list"></p>
+
+	<form method="post" action="P3Info.php" onsubmit="return false;">
+	<label for = "username_input">Username: </label>
+ 	<input type ="text" id = "username_input" placeholder = "Enter your username here" onkeyup="checkLogin()"></input>
+	<br>
+	
+	<label for = "pswrd_input">Password: </label>
+ 	<input type ="password" id = "pswrd_input" placeholder = "Enter your password here" onkeyup="checkLogin()"></input>
+	<br>
+	
+	<label for = "msg_input">Message: </label>
+  <textarea id = "msg_input" placeholder = "Enter message here" rows="5" maxlength="8000" onkeyup="queueMessage()"></textarea>
+	<br>
+ 
+
+	<span id="warning" role="status">Chat not updated. Incorrect username or password.</span>
+  <br>
+
+	<label for = "receiver_input">Send to: </label>
+ 	<input type ="text" id = "receiver_input" placeholder = "Enter recipient's name"></input>
+	<br>
+  
+  <br>
+	<input type="submit" value="Listen" onclick="getReceiverMessage()">
+	</form>
+
+
+	<p id = "receiver_response">Response: </p>
+
+
+
+</body>
+</html>
